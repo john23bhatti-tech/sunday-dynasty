@@ -1,0 +1,541 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunday Dynasty | Football GM</title>
+<style>
+:root{
+--bg:#0b1017;--panel:#141c27;--line:#293544;
+--text:#f1f5f9;--muted:#92a2b6;--accent:#b8f34a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 5%;border-bottom:1px solid var(--line);background:#101720}
+.brand{font-size:24px;font-weight:900;font-style:italic;letter-spacing:-1px}
+.brand span{color:var(--accent)}
+.tag{font-size:11px;letter-spacing:2px;color:var(--muted)}
+nav{display:flex;gap:6px;padding:12px 5%;border-bottom:1px solid var(--line);overflow:auto}
+nav button{background:transparent;color:var(--muted);border:0;padding:12px 18px;font-weight:700;white-space:nowrap}
+nav button.active{background:#222e3c;color:var(--accent);border-radius:5px}
+main{max-width:1250px;margin:auto;padding:30px 22px}
+.hero{position:relative;overflow:hidden;border:1px solid #354b3a;border-radius:12px;padding:45px 35px;background:linear-gradient(110deg,#182b24,#111b23 65%,#253d2b)}
+.hero:after{content:"18–0";position:absolute;right:20px;bottom:-30px;font-size:clamp(90px,18vw,220px);font-weight:900;font-style:italic;color:#ffffff09;pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:3px;color:var(--accent);font-weight:bold}
+h1{font-size:clamp(34px,6vw,65px);line-height:1;letter-spacing:-2px;margin:15px 0}
+h2{font-size:23px;margin:0 0 20px}
+p{color:var(--muted);line-height:1.6}
+.primary{border:0;border-radius:5px;background:var(--accent);color:#111b0a;font-weight:900;padding:13px 22px}
+.secondary{border:1px solid var(--line);border-radius:5px;background:#202b38;color:white;padding:11px 17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:22px;margin-top:22px}
+.team{background:#17212d;border:1px solid var(--line);border-radius:8px;padding:24px;text-align:left;color:white;transition:.2s}
+.team:hover{transform:translateY(-4px);border-color:var(--accent)}
+.team.selected{border-color:var(--accent);background:#22352b}
+.logo{width:64px;height:64px;display:grid;place-items:center;border-radius:14px;font-size:28px;font-weight:900;font-style:italic;box-shadow:inset 0 0 0 2px #ffffff25}
+.team h3{margin:18px 0 4px}
+.muted{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:22px 0}
+.stat{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.stat strong{display:block;font-size:30px;margin-top:8px}
+.green{color:var(--accent)}
+.red{color:#ff7777}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.player{background:#111923;border:1px solid var(--line);border-radius:7px;padding:18px}
+.player h3{margin:10px 0 5px}
+.rating{font-size:32px;font-weight:900;color:var(--accent)}
+.position{background:#263547;padding:5px 9px;border-radius:4px;font-size:12px;font-weight:bold}
+.bar{height:5px;background:#293544;border-radius:8px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;background:var(--accent);height:100%}
+.player button{width:100%;margin-top:10px}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{padding:14px 10px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:11px;letter-spacing:1px;color:var(--muted)}
+td{font-size:14px}
+input,select{background:#0c141e;color:white;border:1px solid var(--line);border-radius:5px;padding:12px}
+input{width:100%;max-width:400px}
+.screen{display:none}
+.screen.active{display:block}
+.score{display:flex;align-items:center;justify-content:space-around;gap:15px;text-align:center;padding:28px 0}
+.score strong{font-size:48px}
+.field{background:repeating-linear-gradient(90deg,#244c36 0%,#244c36 9.7%,#ffffff50 9.7%,#ffffff50 10%,#2c593e 10%,#2c593e 19.7%,#ffffff50 19.7%,#ffffff50 20%);border:3px solid #ffffff70;border-radius:6px;padding:24px;text-align:center;min-height:100px}
+.countdown{font-size:28px;font-weight:bold;font-variant-numeric:tabular-nums;color:var(--accent);margin:14px 0}
+footer{padding:30px;text-align:center;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.notice{padding:12px 16px;background:#253020;border-left:3px solid var(--accent);font-size:13px;color:#d0dfbf;margin:15px 0}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--accent);color:#101710;padding:16px 22px;border-radius:6px;font-weight:bold;z-index:100;display:none}
+@media(max-width:600px){
+header{padding:15px}.brand{font-size:20px}
+.hero{padding:30px 20px}.panel{padding:15px}
+main{padding:18px 12px}.score strong{font-size:32px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<div>
+<div class="brand">SUNDAY<span>DYNASTY</span></div>
+<div class="tag">FOOTBALL MANAGEMENT</div>
+</div>
+<div class="muted" id="headerTeam">PRESEASON</div>
+</header>
+
+<nav>
+<button id="navHome" class="active" onclick="show('Home')">Clubhouse</button>
+<button id="navDraft" onclick="show('Draft')">Draft Room</button>
+<button id="navRoster" onclick="show('Roster')">Roster</button>
+<button id="navSeason" onclick="show('Season')">Season</button>
+</nav>
+
+<main>
+
+<section id="Home" class="screen active">
+<div class="hero">
+<div class="eyebrow">THE ROAD TO PERFECTION</div>
+<h1>BUILD YOUR TEAM.<br>OWN SUNDAY.</h1>
+<p>Draft your stars. Manage your franchise.<br>Chase the perfect eighteen-game season.</p>
+<button class="primary" onclick="document.getElementById('teamPicker').scrollIntoView({behavior:'smooth'})">CHOOSE YOUR FRANCHISE</button>
+</div>
+
+<div class="stats">
+<div class="stat"><div class="muted">SEASON LENGTH</div><strong>18 <small style="font-size:13px">GAMES</small></strong></div>
+<div class="stat"><div class="muted">SALARY CAP</div><strong>$100M</strong></div>
+<div class="stat"><div class="muted">GAME DAY</div><strong class="green">SUN</strong></div>
+<div class="stat"><div class="muted">YOUR RECORD</div><strong id="homeRecord">0–0</strong></div>
+</div>
+
+<div class="panel" id="teamPicker">
+<div class="eyebrow">FRANCHISE SELECTION</div>
+<h2 style="margin-top:10px">Choose your identity</h2>
+<div class="grid" id="teams"></div>
+<div style="margin-top:25px">
+<p>General manager name</p>
+<input id="gmName" maxlength="30" placeholder="Enter your name">
+<button class="primary" style="margin-top:12px" onclick="startDraft()">ENTER DRAFT ROOM</button>
+</div>
+</div>
+</section>
+
+<section id="Draft" class="screen">
+<div class="eyebrow">FRANCHISE DRAFT</div>
+<h1 style="font-size:42px">The War Room</h1>
+<p>Build an eight-player core. Draft one player at each position.</p>
+<div class="stats">
+<div class="stat"><div class="muted">CAP REMAINING</div><strong id="cap">$100M</strong></div>
+<div class="stat"><div class="muted">ROSTER SIZE</div><strong id="rosterCount">0/8</strong></div>
+<div class="stat"><div class="muted">TEAM OVERALL</div><strong id="draftOverall">—</strong></div>
+</div>
+<div class="panel">
+<div class="row">
+<h2 style="margin:0">Available prospects</h2>
+<select id="filter" onchange="renderDraft()">
+<option value="ALL">All positions</option>
+<option>QB</option><option>RB</option><option>WR</option>
+<option>TE</option><option>OL</option><option>DL</option>
+<option>LB</option><option>DB</option>
+</select>
+</div>
+<div class="grid" id="players" style="margin-top:20px"></div>
+</div>
+<div class="panel">
+<button class="primary" id="finishDraft" onclick="finishDraft()">FINALIZE ROSTER</button>
+<p>All eight positions must be filled before kickoff.</p>
+</div>
+</section>
+
+<section id="Roster" class="screen">
+<div class="eyebrow">PERSONNEL DEPARTMENT</div>
+<h1 style="font-size:42px">Your Roster</h1>
+<div class="panel">
+<div class="row">
+<h2 id="rosterTeam">Your franchise</h2>
+<div class="green" id="rosterSalary"></div>
+</div>
+<div class="tablewrap">
+<table>
+<thead><tr><th>PLAYER</th><th>POS</th><th>OVR</th><th>AGE</th><th>SALARY</th><th>ACTION</th></tr></thead>
+<tbody id="rosterTable"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="Season" class="screen">
+<div class="eyebrow">REGULAR SEASON</div>
+<h1 style="font-size:42px">Game Center</h1>
+<div class="stats">
+<div class="stat"><div class="muted">WINS</div><strong class="green" id="wins">0</strong></div>
+<div class="stat"><div class="muted">LOSSES</div><strong id="losses">0</strong></div>
+<div class="stat"><div class="muted">WEEK</div><strong id="week">1/18</strong></div>
+<div class="stat"><div class="muted">OVERALL</div><strong id="seasonOverall">—</strong></div>
+</div>
+
+<div class="panel">
+<div class="eyebrow" id="matchLabel">NEXT MATCHUP</div>
+<div class="score">
+<div><div id="homeLogo" class="logo" style="margin:auto;background:#345945">SD</div><h3 id="homeName">Your Team</h3><strong id="homeScore">—</strong></div>
+<div class="muted">VS</div>
+<div><div id="awayLogo" class="logo" style="margin:auto;background:#46566b">OP</div><h3 id="awayName">Opponent</h3><strong id="awayScore">—</strong></div>
+</div>
+<div class="field"><div class="eyebrow" style="color:white">SUNDAY DYNASTY FIELD</div><p id="gameStatus" style="color:white">Awaiting kickoff</p></div>
+</div>
+
+<div class="panel">
+<h2>Game preparation</h2>
+<p>Choose your coaching strategy before kickoff.</p>
+<select id="strategy" onchange="saveStrategy()">
+<option value="balanced">Balanced attack</option>
+<option value="passing">Pass-heavy offense</option>
+<option value="rushing">Run-first offense</option>
+<option value="defense">Defensive game plan</option>
+</select>
+<div class="countdown" id="countdown"></div>
+<button class="primary" id="simulate" onclick="simulateGame()">SIMULATE GAME</button>
+<div class="notice">Development mode lets you test the full season without waiting a week between games.</div>
+<label><input type="checkbox" id="testMode" style="width:auto" checked onchange="saveMode()"> Enable development mode</label>
+</div>
+
+<div class="panel">
+<h2>Season schedule</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>WEEK</th><th>OPPONENT</th><th>RESULT</th><th>SCORE</th></tr></thead>
+<tbody id="schedule"></tbody>
+</table>
+</div>
+</div>
+
+<div class="panel">
+<button class="secondary" onclick="resetGame()">RESET FRANCHISE</button>
+</div>
+</section>
+
+</main>
+
+<footer>SUNDAY DYNASTY &nbsp; / &nbsp; ORIGINAL FICTIONAL FOOTBALL UNIVERSE &nbsp; / &nbsp; DEVELOPMENT BUILD 01</footer>
+<div id="toast"></div>
+
+<script>
+const teams=[
+{city:"Wisconsin",name:"Frost",code:"WF",color:"#286b81"},
+{city:"Chicago",name:"Bruisers",code:"CB",color:"#b64d27"},
+{city:"Miami",name:"Sharks",code:"MS",color:"#008c86"},
+{city:"Dallas",name:"Outlaws",code:"DO",color:"#546784"},
+{city:"Seattle",name:"Storm",code:"SS",color:"#466c3c"},
+{city:"Detroit",name:"Motors",code:"DM",color:"#7655a5"},
+{city:"Denver",name:"Summit",code:"DS",color:"#b75b24"},
+{city:"New York",name:"Empire",code:"NE",color:"#a23d4c"}
+];
+
+const positions=["QB","RB","WR","TE","OL","DL","LB","DB"];
+
+const names=[
+"Marcus Cannon","Jaxon Steele","DeAndre Knox",
+"Tyson Banks","Miles Bishop","Darius Thunder",
+"Camden West","Trey Lockwood","Roman Chase",
+"Isaiah Stone","Jalen Cross","Dante Rivers",
+"Bryce Hunter","Malik Blaze","Austin Briggs",
+"Dominic Reed","Zay Coleman","Nolan King",
+"Devin Brooks","Xavier Knight","Kendrick Fox",
+"Andre Savage","Caleb Frost","Jordan Miles"
+];
+
+const prospects=positions.flatMap((pos,i)=>
+[0,1,2].map((tier)=>{
+let rating=[95,86,77][tier]-(i%3);
+return {
+id:i*3+tier,
+name:names[i*3+tier],
+pos:pos,
+rating:rating,
+age:24+tier*2+(i%3),
+speed:Math.min(98,rating+(i%4)-2),
+strength:Math.min(99,rating+3-(i%5)),
+salary:[16,11,7][tier]
+};
+}));
+
+function fresh(){
+return {
+team:null,gm:"",roster:[],results:[],
+schedule:[],locked:false,testMode:true,
+strategy:"balanced",nextGame:0
+};
+}
+
+let state=fresh();
+
+try{
+const saved=localStorage.getItem("sundayDynastyV1");
+if(saved)state=JSON.parse(saved);
+}catch(e){}
+
+function save(){
+try{
+localStorage.setItem("sundayDynastyV1",JSON.stringify(state));
+}catch(e){}
+}
+
+function $(id){return document.getElementById(id)}
+function teamName(t){return t.city+" "+t.name}
+function spent(){return state.roster.reduce((a,p)=>a+p.salary,0)}
+function overall(){
+return state.roster.length?
+Math.round(state.roster.reduce((a,p)=>a+p.rating,0)/state.roster.length):0
+}
+function winCount(){return state.results.filter(r=>r.win).length}
+function lossCount(){return state.results.length-winCount()}
+
+let toastTimer;
+function toast(msg){
+$("toast").textContent=msg;
+$("toast").style.display="block";
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>$("toast").style.display="none",2500);
+}
+
+function show(name){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+$(name).classList.add("active");
+$("nav"+name).classList.add("active");
+renderAll();
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function renderTeams(){
+$("teams").innerHTML=teams.map((t,i)=>`
+<button class="team ${state.team===i?"selected":""}" onclick="chooseTeam(${i})">
+<div class="logo" style="background:${t.color}">${t.code}</div>
+<h3>${t.city} ${t.name}</h3>
+<div class="muted">PRO FOOTBALL FRANCHISE</div>
+</button>`).join("");
+}
+
+function chooseTeam(i){
+if(state.roster.length||state.locked){
+toast("Reset your franchise to change teams.");return;
+}
+state.team=i;save();renderAll();
+toast(teamName(teams[i])+" selected");
+}
+
+function startDraft(){
+if(state.team===null){toast("Choose a franchise first.");return}
+state.gm=$("gmName").value.trim()||"General Manager";
+save();
+show("Draft");
+}
+
+function renderDraft(){
+$("cap").textContent="$"+(100-spent())+"M";
+$("rosterCount").textContent=state.roster.length+"/8";
+$("draftOverall").textContent=overall()||"—";
+let filter=$("filter").value;
+let available=prospects.filter(p=>
+!state.roster.some(r=>r.pos===p.pos)&&
+(filter==="ALL"||p.pos===filter));
+$("players").innerHTML=available.map(p=>`
+<div class="player">
+<div class="row"><span class="position">${p.pos}</span><span class="rating">${p.rating}</span></div>
+<h3>${p.name}</h3>
+<div class="muted">AGE ${p.age} &nbsp; / &nbsp; $${p.salary}M</div>
+<p style="margin-bottom:0;font-size:12px">SPEED ${p.speed}</p>
+<div class="bar"><i style="width:${p.speed}%"></i></div>
+<div class="muted">STRENGTH ${p.strength}</div>
+<div class="bar"><i style="width:${p.strength}%"></i></div>
+<button class="secondary" ${state.locked||state.team===null||spent()+p.salary>100?"disabled":""} onclick="draft(${p.id})">DRAFT PLAYER</button>
+</div>`).join("")||"<p>No remaining prospects at this position.</p>";
+$("finishDraft").disabled=state.roster.length!==8||state.locked;
+}
+
+function draft(id){
+if(state.locked||state.team===null)return;
+let p=prospects.find(x=>x.id===id);
+if(!p||state.roster.some(r=>r.pos===p.pos))return;
+if(spent()+p.salary>100){toast("Not enough cap space.");return}
+let remaining=8-state.roster.length-1;
+if(spent()+p.salary+remaining*7>100){
+toast("Save enough cap space for the remaining positions.");return;
+}
+state.roster.push(p);save();renderAll();
+toast(p.name+" drafted");
+}
+
+function release(id){
+if(state.locked)return;
+state.roster=state.roster.filter(p=>p.id!==id);
+save();renderAll();toast("Player released");
+}
+
+function renderRoster(){
+$("rosterTeam").textContent=state.team===null?"Your franchise":teamName(teams[state.team]);
+$("rosterSalary").textContent="$"+spent()+"M / $100M";
+$("rosterTable").innerHTML=state.roster.map(p=>`
+<tr><td><b>${p.name}</b></td><td>${p.pos}</td>
+<td class="green"><b>${p.rating}</b></td><td>${p.age}</td>
+<td>$${p.salary}M</td><td><button class="secondary" ${state.locked?"disabled":""} onclick="release(${p.id})">Release</button></td></tr>`).join("")||'<tr><td colspan="6">Draft players to build your roster.</td></tr>';
+}
+
+function nextSunday(){
+let d=new Date();
+let days=(7-d.getDay())%7;
+d.setDate(d.getDate()+days);
+d.setHours(12,0,0,0);
+if(d.getTime()<=Date.now())d.setDate(d.getDate()+7);
+return d.getTime();
+}
+
+function finishDraft(){
+if(state.roster.length!==8||state.team===null||state.locked)return;
+let opponents=teams.map((t,i)=>i).filter(i=>i!==state.team);
+state.schedule=Array.from({length:18},(_,i)=>
+opponents[(i+Math.floor(i/7))%opponents.length]);
+state.locked=true;
+state.nextGame=nextSunday();
+save();show("Season");
+toast("Your franchise is ready for kickoff.");
+}
+
+function saveMode(){
+state.testMode=$("testMode").checked;
+save();updateClock();
+}
+
+function saveStrategy(){
+state.strategy=$("strategy").value;save();
+}
+
+function updateClock(){
+let button=$("simulate");
+if(!state.locked){
+$("countdown").textContent="Complete your draft";
+button.disabled=true;return;
+}
+if(state.results.length>=18){
+$("countdown").textContent=winCount()===18?"PERFECT SEASON":"SEASON COMPLETE";
+button.disabled=true;return;
+}
+let remaining=state.nextGame-Date.now();
+if(state.testMode||remaining<=0){
+$("countdown").textContent="KICKOFF AVAILABLE";
+button.disabled=false;return;
+}
+let s=Math.ceil(remaining/1000);
+let d=Math.floor(s/86400);
+let h=Math.floor(s%86400/3600);
+let m=Math.floor(s%3600/60);
+$("countdown").textContent=d+"d "+h+"h "+m+"m "+s%60+"s";
+button.disabled=true;
+}
+
+function simulateGame(){
+if(!state.locked||state.results.length>=18)return;
+if(!state.testMode&&Date.now()<state.nextGame)return;
+
+let week=state.results.length;
+let opponent=state.schedule[week];
+let oppRating=78+Math.floor(Math.random()*14);
+let offense=state.roster.filter(p=>["QB","RB","WR","TE","OL"].includes(p.pos));
+let defense=state.roster.filter(p=>["DL","LB","DB"].includes(p.pos));
+let off=offense.reduce((a,p)=>a+p.rating,0)/offense.length;
+let def=defense.reduce((a,p)=>a+p.rating,0)/defense.length;
+
+let bonus=0;
+if(state.strategy==="passing")bonus=(state.roster.find(p=>p.pos==="QB").rating-85)/3;
+if(state.strategy==="rushing")bonus=(state.roster.find(p=>p.pos==="RB").rating-85)/3;
+if(state.strategy==="defense")bonus=(def-85)/3;
+
+function footballScore(expected){
+let score=0;
+for(let i=0;i<11;i++){
+let r=Math.random();
+let chance=Math.max(.08,Math.min(.65,expected/75));
+if(r<chance*.7)score+=7;
+else if(r<chance)score+=3;
+}
+return score;
+}
+
+let home=footballScore(25+(off-oppRating)*.65+bonus);
+let away=footballScore(24+(oppRating-def)*.65);
+if(home===away){
+if(Math.random()<.5)home+=3;else away+=3;
+}
+
+state.results.push({opponent,home,away,win:home>away});
+state.nextGame=nextSunday();
+save();renderAll();
+toast(home>away?"VICTORY!":"Tough loss. Prepare for next Sunday.");
+}
+
+function renderSeason(){
+$("wins").textContent=winCount();
+$("losses").textContent=lossCount();
+$("week").textContent=Math.min(18,state.results.length+1)+"/18";
+$("seasonOverall").textContent=overall()||"—";
+$("testMode").checked=state.testMode;
+$("strategy").value=state.strategy;
+
+if(state.team!==null){
+let t=teams[state.team];
+$("homeName").textContent=teamName(t);
+$("homeLogo").textContent=t.code;
+$("homeLogo").style.background=t.color;
+}
+
+let last=state.results[state.results.length-1];
+let next=state.schedule[state.results.length];
+let opponent=last?last.opponent:next;
+
+if(opponent!==undefined){
+let t=teams[opponent];
+$("awayName").textContent=teamName(t);
+$("awayLogo").textContent=t.code;
+$("awayLogo").style.background=t.color;
+}else{
+$("awayName").textContent="Opponent";
+$("awayLogo").textContent="OP";
+}
+
+$("homeScore").textContent=last?last.home:"—";
+$("awayScore").textContent=last?last.away:"—";
+$("matchLabel").textContent=last?"LATEST GAME RESULT":"NEXT MATCHUP";
+$("gameStatus").textContent=last?
+"FINAL • "+(last.win?"VICTORY":"DEFEAT"):"Awaiting kickoff";
+
+$("schedule").innerHTML=state.schedule.map((i,w)=>{
+let r=state.results[w];
+return `<tr>
+<td>${String(w+1).padStart(2,"0")}</td>
+<td>${teamName(teams[i])}</td>
+<td class="${r?(r.win?"green":"red"):"muted"}">${r?(r.win?"WIN":"LOSS"):"Scheduled"}</td>
+<td>${r?r.home+" – "+r.away:"—"}</td>
+</tr>`;
+}).join("")||'<tr><td colspan="4">Complete the draft to generate your schedule.</td></tr>';
+
+updateClock();
+}
+
+function renderAll(){
+$("headerTeam").textContent=state.team===null?"PRESEASON":teamName(teams[state.team]).toUpperCase();
+$("homeRecord").textContent=winCount()+"–"+lossCount();
+renderTeams();renderDraft();renderRoster();renderSeason();
+}
+
+function resetGame(){
+if(!confirm("Reset your entire franchise and season?"))return;
+state=fresh();save();$("gmName").value="";show("Home");
+}
+
+$("gmName").value=state.gm;
+renderAll();
+setInterval(updateClock,1000);
+</script>
+</body>
+</html>
