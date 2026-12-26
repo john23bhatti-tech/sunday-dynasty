@@ -1,273 +1,60 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sunday Dynasty 2</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Dynasty</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0a1120;color:#edf2f8;font-family:Arial,sans-serif}
-header{padding:25px;background:linear-gradient(120deg,#172c49,#0a1120);border-bottom:3px solid #ed813d}
-h1{font-size:32px;letter-spacing:2px;margin:0}
-h2{margin-top:0}
-small,p{color:#aebdd0}
-main{max-width:1100px;margin:auto;padding:18px}
-.panel{background:#142033;border:1px solid #34445c;border-radius:12px;padding:18px;margin-bottom:16px}
-button,select{font:inherit;padding:12px;border:0;border-radius:7px;margin:5px;color:white;background:#304766}
-button{cursor:pointer;font-weight:bold}
-button:hover{background:#486789}
-button:disabled{opacity:.4;cursor:default}
-.primary{background:#d96725}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.player{background:#1c2b40;padding:14px;border-radius:8px;border:1px solid #3b4d64}
-.rating{font-size:28px;color:#ffb76b;font-weight:bold}
-.score{display:flex;justify-content:space-around;text-align:center;font-size:26px;font-weight:bold}
-canvas{width:100%;background:#245c39;border-radius:8px}
-#ticker{color:#ffb76b;min-height:30px}
-.avatar{float:right;width:55px;height:65px}
-</style>
-</head>
-<body>
-<header>
-<small>FRANCHISE FOOTBALL • SEASON TWO</small>
-<h1>SUNDAY DYNASTY</h1>
-<p>Build your roster. Make the calls. Create a legacy.</p>
-</header>
-<main id="app"></main>
-<script>
-const teams=[
-"Wisconsin Frost","Chicago Bruisers","Miami Sharks","Dallas Outlaws",
-"Seattle Storm","Detroit Motors","Denver Summit","New York Empire",
-"Boston Admirals","Atlanta Phoenix","Houston Bulls","Phoenix Scorpions",
-"Las Vegas Vipers","Portland Wolves","Orlando Rockets","Baltimore Ravenswood",
-"Cleveland Forge","Cincinnati Kings","Indianapolis Racers","Nashville Rebels",
-"Charlotte Cougars","Jacksonville Waves","Tampa Pirates","New Orleans Brass",
-"Minneapolis Northmen","Kansas City Stampede","St Louis Archers","San Diego Surf",
-"San Francisco Gold","Los Angeles Stars","Philadelphia Liberty","Buffalo Blizzard"];
-const positions=["QB","RB","WR","TE","OL","DL","LB","DB","K"];
-const needs=[1,1,3,1,5,4,3,3,1];
-const first=["Marcus","Jalen","Camden","Isaiah","Devin","Miles","Andre","Darius","Cole","Trey","Malik","Jordan","Evan","Caleb","Noah","Jace"];
-const last=["Cannon","West","Brooks","Banks","Carter","Reed","Stone","Hayes","Wells","Knight","Coleman","Harris","Fields","Foster","Young","Cross"];
-const colleges=["Lake State","Western Tech","Southern University","Great Plains","Pacific State","Central College"];
-const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-const pick=a=>a[rnd(0,a.length-1)];
-const app=document.getElementById("app");
-let S;
-let timer;
-try{S=JSON.parse(localStorage.getItem("sundayDynastyV2"))}catch(e){}
-function save(){try{localStorage.setItem("sundayDynastyV2",JSON.stringify(S))}catch(e){}}
-function start(){
- clearInterval(timer);
- const pool=Array.from({length:1024},(_,id)=>{
- let pos=positions[id%9],rating=rnd(55,94);
- return {id,name:pick(first)+" "+pick(last),pos,rating,
- age:rnd(21,24),college:pick(colleges),speed:(rnd(435,535)/100).toFixed(2),
- bench:rnd(12,35),vertical:rnd(25,42),cost:Math.round((rating-40)*0.11*10)/10,
- potential:rnd(0,12),skin:pick(["#c58c62","#8d5436","#efc19a","#583824"]),
- trait:pick(["Team leader","Hard worker","Raw talent","High motor","Playmaker"])};
- });
- pool.sort((a,b)=>b.rating-a.rating);
- S={team:Number(document.getElementById("team").value),pool,
- rosters:teams.map(()=>[]),turn:0,phase:"draft",game:0,wins:0,losses:0,
- history:[],answers:[],ticker:"The draft is open."};
- save();render();
-}
-function menu(){
- app.innerHTML=`<section class="panel"><h2>Become a General Manager</h2>
- <p>Choose your franchise and build a championship roster from scratch.</p>
- <select id="team">${teams.map((t,i)=>`<option value="${i}">${t}</option>`).join("")}</select>
- <button class="primary" onclick="start()">Enter the Draft</button></section>`;
-}
-function avatar(p){
- return `<svg class="avatar" viewBox="0 0 60 70">
- <path d="M4 70 Q4 45 30 45 Q56 45 56 70" fill="#41648c"/>
- <rect x="23" y="38" width="14" height="17" rx="4" fill="${p.skin}"/>
- <ellipse cx="30" cy="27" rx="19" ry="23" fill="${p.skin}"/>
- <path d="M11 23 Q5 0 30 2 Q54 0 49 23 L40 13 L17 15Z" fill="${p.id%2?"#261e1b":"#49372b"}"/>
- <circle cx="23" cy="27" r="2" fill="#141414"/>
- <circle cx="37" cy="27" r="2" fill="#141414"/>
- <path d="M23 39 Q30 43 37 39" fill="none" stroke="#532e29" stroke-width="2"/>
- </svg>`;
-}
-function payroll(t){return S.rosters[t].reduce((a,p)=>a+p.cost,0)}
-function eligible(t,p){
- let i=positions.indexOf(p.pos);
- return S.rosters[t].filter(x=>x.pos===p.pos).length<needs[i] &&
- payroll(t)+p.cost<=140;
-}
-function selectPlayer(t,p){
- if(!p)return;
- S.rosters[t].push(p);
- S.pool=S.pool.filter(x=>x.id!==p.id);
- S.ticker=teams[t]+" selects "+p.name+" • "+p.pos;
-}
-function autoPick(){
- if(S.turn>=704)return;
- let t=S.turn%32;
- let p=S.pool.find(p=>eligible(t,p));
- if(p)selectPlayer(t,p);
- S.turn++;
- if(S.turn>=704){S.phase="season";prepare();}
-}
-function advance(all=false){
- while(S.turn<704&&(all||S.turn%32!==S.team))autoPick();
- save();render();
-}
-function draft(id){
- if(S.phase!=="draft"||S.turn%32!==S.team)return;
- let p=S.pool.find(x=>x.id===id);
- if(!p||!eligible(S.team,p))return;
- selectPlayer(S.team,p);S.turn++;
- advance();
-}
-function draftScreen(){
- let mine=S.turn%32===S.team;
- let available=S.pool.filter(p=>eligible(S.team,p)).slice(0,24);
- app.innerHTML=`<section class="panel">
- <small>LIVE DRAFT • ROUND ${Math.floor(S.turn/32)+1} OF 22</small>
- <h2>${teams[S.team]}</h2>
- <p>On the clock: ${teams[S.turn%32]}</p>
- <div id="ticker">${S.ticker}</div>
- <p>Roster: ${S.rosters[S.team].length}/22 • Payroll: $${payroll(S.team).toFixed(1)}M / $140M</p>
- <button onclick="advance()">Sim to My Pick</button>
- <button onclick="autoPick();save();render()">Next Pick</button>
- <button onclick="advance(true)">Sim to End</button>
- </section>
- <h2>Draft Board</h2><div class="grid">${available.map(p=>`
- <div class="player">${avatar(p)}<small>${p.pos} • AGE ${p.age}</small>
- <h3>${p.name}</h3><span class="rating">${p.rating}</span> OVR
- <p>${p.college}<br>40-yard: ${p.speed}s<br>Bench: ${p.bench} reps<br>Vertical: ${p.vertical}"<br>${p.trait}</p>
- <button class="primary" ${mine?"":"disabled"} onclick="draft(${p.id})">Draft • $${p.cost}M</button></div>`).join("")}</div>
- ${rosterHTML()}`;
-}
-function rosterHTML(){
- return `<section class="panel"><h2>Your Roster</h2>
- ${S.rosters[S.team].map(p=>`<p>${p.pos} — ${p.name} • ${p.rating} OVR</p>`).join("")||"<p>No players drafted yet.</p>"}</section>`;
-}
-const challenges=[
- ["Offensive Strategy",["Power running","Quick passes","Deep passing"],["Weak defensive line","Aggressive blitz","Slow secondary"]],
- ["Defensive Strategy",["Run defense","Zone coverage","Man coverage"],["Power running","Short passing","Deep passing"]],
- ["Player Training",["Strength drills","Speed drills","Recovery"],["Physical matchup","Fast opponent","Tired roster"]],
- ["Opponent Scouting",["Study running game","Study passing game","Study formations"],["Run-heavy offense","Pass-heavy offense","Unpredictable formations"]],
- ["Special Teams",["Kick coverage","Return blocking","Field goal practice"],["Dangerous returner","Weak kick coverage","Close game expected"]]
-];
-function prepare(){
- S.answers=[];
- S.opponent=(S.team+1+S.game)%32;
- S.keys=challenges.map(()=>rnd(0,2));
-}
-function answer(i,j){
- S.answers[i]=j;save();render();
-}
-function season(){
- if(!S.keys)prepare();
- app.innerHTML=`<section class="panel"><small>REGULAR SEASON</small>
- <h2>${teams[S.team]}</h2>
- <div class="score"><div>${S.wins}-${S.losses}<p>Record</p></div><div>${S.game+1}/18<p>Game</p></div></div>
- <h3>Next opponent: ${teams[S.opponent]}</h3></section>
- <h2>Coaching Headquarters</h2>
- <div class="grid">${challenges.map((c,i)=>`<section class="player">
- <h3>${c[0]}</h3><p>Scouting report: ${c[2][S.keys[i]]}</p>
- ${c[1].map((v,j)=>`<button class="${S.answers[i]===j?"primary":""}" onclick="answer(${i},${j})">${v}</button>`).join("")}</section>`).join("")}</div>
- <section class="panel"><button class="primary" ${challenges.every((_,i)=>Number.isInteger(S.answers[i]))?"":"disabled"} onclick="kickoff()">Kickoff</button></section>
- ${rosterHTML()}`;
-}
-let plays=[],frame=0,step=0,home=0,away=0,speed=1;
-function kickoff(){
- if(!challenges.every((_,i)=>Number.isInteger(S.answers[i])))return;
- let correct=S.keys.filter((v,i)=>v===S.answers[i]).length;
- let win=correct>=3;
- let high=rnd(3,5),low=rnd(1,high-1);
- plays=[];
- for(let i=0;i<high;i++)plays.push({home:win,td:true});
- for(let i=0;i<low;i++)plays.push({home:!win,td:true});
- for(let i=0;i<12;i++)plays.push({home:i%2===0,td:false});
- plays.sort(()=>Math.random()-.5);
- frame=step=home=away=0;speed=1;
- app.innerHTML=`<section class="panel"><small>LIVE GAME BROADCAST</small>
- <div class="score"><div>${teams[S.team]}<div id="home">0</div></div><div>${teams[S.opponent]}<div id="away">0</div></div></div>
- <p id="clock">Q1 • 15:00</p>
- <canvas id="field" width="800" height="400"></canvas>
- <p id="commentary">The teams are taking the field.</p>
- <button onclick="speed=1">Normal</button><button onclick="speed=4">Fast</button>
- <button onclick="finishInstant()">Instant Result</button></section>`;
- clearInterval(timer);timer=setInterval(tick,35);
-}
-function draw(play){
- let c=document.getElementById("field"),x=c.getContext("2d");
- x.fillStyle="#24613e";x.fillRect(0,0,800,400);
- for(let i=0;i<12;i++){
- x.fillStyle=i%2?"#286744":"#225b38";x.fillRect(i*66.7,0,67,400);
- x.strokeStyle="#ffffff88";x.beginPath();x.moveTo(i*66.7,0);x.lineTo(i*66.7,400);x.stroke();
- }
- x.fillStyle="#ffffff";x.font="16px Arial";
- for(let i=1;i<11;i++)x.fillText(i<=5?i*10:(10-i)*10,i*66.7+4,30);
- let f=Math.min(frame/80,1),dir=play.home?1:-1;
- for(let i=0;i<11;i++){
- let px=400-dir*(i%3)*28+dir*f*(30+i*9);
- let py=40+i*31+Math.sin(f*3+i)*18;
- x.fillStyle=play.home?"#f5a044":"#dce8fa";
- x.beginPath();x.arc(px,py,10,0,Math.PI*2);x.fill();
- x.fillStyle=play.home?"#dce8fa":"#f5a044";
- x.beginPath();x.arc(430+dir*f*60,40+i*31,9,0,Math.PI*2);x.fill();
- }
- x.fillStyle="#e8ae70";x.beginPath();
- x.ellipse(370+dir*f*260,200-Math.sin(f*Math.PI)*95,7,4,0,0,Math.PI*2);x.fill();
-}
-function resolvePlay(p){
- if(p.td){if(p.home)home+=7;else away+=7}
-}
-function tick(){
- let p=plays[step];if(!p){finish();return}
- frame+=speed;draw(p);
- if(frame>=80){
- resolvePlay(p);
- document.getElementById("home").textContent=home;
- document.getElementById("away").textContent=away;
- let team=p.home?teams[S.team]:teams[S.opponent];
- let receiver=p.home?S.rosters[S.team].find(x=>x.pos==="WR"):null;
- document.getElementById("commentary").textContent=team+": "+(p.td?"TOUCHDOWN!":(receiver?receiver.name+" gains ":"Gain of ")+rnd(3,18)+" yards.");
- step++;frame=0;
- let remaining=Math.max(0,3600-Math.floor(step/plays.length*3600));
- let quarter=Math.min(4,Math.floor(step/plays.length*4)+1);
- let sec=remaining%900;
- document.getElementById("clock").textContent="Q"+quarter+" • "+Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
- }
-}
-function finishInstant(){
- while(step<plays.length)resolvePlay(plays[step++]);
- finish();
-}
-function finish(){
- clearInterval(timer);
- if(home>away)S.wins++;else S.losses++;
- S.history.push({opponent:teams[S.opponent],home,away});
- S.game++;S.phase=S.game>=18?"complete":"result";save();render();
-}
-function nextGame(){S.phase="season";prepare();save();render()}
-function result(){
- let g=S.history[S.history.length-1];
- app.innerHTML=`<section class="panel"><small>FINAL SCORE</small>
- <h2>${g.home>g.away?"VICTORY":"DEFEAT"}</h2>
- <div class="score"><div>${teams[S.team]}<p>${g.home}</p></div><div>${g.opponent}<p>${g.away}</p></div></div>
- <h3>Season record: ${S.wins}-${S.losses}</h3>
- ${S.phase==="complete"?`<h2>Season Complete</h2><button class="primary" onclick="reset()">Start a New Franchise</button>`:`<button class="primary" onclick="nextGame()">Next Game</button>`}</section>
- <section class="panel"><h2>Season Results</h2>${S.history.map((g,i)=>`<p>Game ${i+1}: ${g.opponent} — ${g.home}-${g.away} ${g.home>g.away?"WIN":"LOSS"}</p>`).join("")}</section>`;
-}
-function reset(){
- if(confirm("Start a new franchise? Your current progress will be erased.")){
- clearInterval(timer);localStorage.removeItem("sundayDynastyV2");S=null;render();
- }
-}
-function render(){
- if(!S){menu();return}
- if(S.phase==="draft")draftScreen();
- else if(S.phase==="season")season();
- else result();
- app.insertAdjacentHTML("beforeend",`<button onclick="reset()">Reset Franchise</button>`);
-}
+:root{color-scheme:dark;--navy:#101c2c;--ink:#080f19;--panel:#18293d;--muted:#9aacc0;--silver:#e5edf4;--orange:#e97836;--line:#33475e}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#30445b 0,transparent 42%),var(--ink);color:var(--silver);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button,select,input{border:1px solid #587086;background:#20354b;color:#fff;border-radius:8px;padding:.7rem 1rem}button{cursor:pointer;font-weight:700}button:hover{border-color:var(--orange);background:#304b65}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffad65;outline-offset:2px}button:disabled{opacity:.42;cursor:not-allowed}.primary{background:var(--orange);color:#151414;border-color:var(--orange)}.primary:hover{background:#ff9855;color:#111}.quiet{background:transparent}.danger{border-color:#b85b55;color:#ffc2ba}.app{max-width:1200px;margin:auto;padding:0 22px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:18px 0}.brand{font-weight:900;letter-spacing:.14em;text-transform:uppercase}.brand b{color:var(--orange)}.tag,.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:.7rem;font-weight:800;color:#f29b62}.muted{color:var(--muted)}h1,h2,h3,p{margin:.3em 0 .7em}h1{font-size:clamp(2.3rem,6vw,5rem);line-height:.95;letter-spacing:-.045em;text-transform:uppercase}h2{font-size:clamp(1.6rem,4vw,2.7rem);line-height:1;letter-spacing:-.03em}h3{line-height:1.2}.hero{padding:42px 0 24px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.stack{display:grid;gap:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.panel{background:linear-gradient(145deg,#203449,#132236);border:1px solid var(--line);border-radius:14px;padding:20px}.slab{padding:16px 0;border-bottom:1px solid var(--line)}.stat{font-size:1.8rem;font-weight:900;line-height:1}.pill{display:inline-block;border:1px solid #4b6277;border-radius:99px;padding:.2rem .6rem;font-size:.75rem;color:#cbd6e1}.team{position:relative;text-align:left;border-left:5px solid var(--team);min-height:94px}.team.selected{outline:2px solid var(--orange)}.mark{display:inline-grid;place-items:center;background:var(--team,#d16a31);color:white;font-weight:900;letter-spacing:-.08em;width:46px;height:46px;border-radius:50% 50% 40% 40%;margin-right:10px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.toolbar input{flex:1 1 160px}.list{display:grid;gap:8px}.player{display:flex;align-items:center;gap:12px;padding:12px;background:#15283a;border:1px solid #30465b;border-radius:10px}.player .details{flex:1;min-width:0}.face{width:44px;height:44px;flex:none}.score{display:flex;justify-content:center;align-items:center;gap:24px;text-align:center;background:#091321;padding:18px;border-top:3px solid var(--orange)}.score strong{font-size:2.4rem;line-height:1}.field{position:relative;overflow:hidden;height:250px;border:5px solid #d6eadb;border-radius:8px;background:repeating-linear-gradient(90deg,#355e4c 0 9.6%,#e2ead9 9.6% 10%,#416c57 10% 19.6%,#e2ead9 19.6% 20%)}.piece{position:absolute;top:50%;left:35%;color:white;font-size:1.35rem;font-weight:900;text-shadow:0 2px 4px #000;animation:route 1.4s ease-out both}.piece.o{left:56%;color:#ffb185;animation-name:defend}.piece.ball{left:38%;top:42%;font-size:1rem;animation:throw 1.4s ease-out both}@keyframes route{to{transform:translate(110px,-58px)}}@keyframes defend{to{transform:translate(-56px,-30px)}}@keyframes throw{to{transform:translate(120px,-46px)}}.modal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:18px;z-index:10}.modal .panel{max-height:85vh;overflow:auto;width:min(600px,100%)}.success{color:#8ce0ac}.failure{color:#ff9c8b}footer{border-top:1px solid var(--line);margin-top:30px;padding-top:16px;font-size:.8rem;color:var(--muted)}@media(max-widt:700px){.top,.between{align-items:flex-start}.top{flex-wrap:wrap}.toolbar input{min-width:100%}.score{gap:10px}.field{height:210px}h1{font-size:3rem}}
+</style></head><body><div id="app"></div><div id="overlay"></div><script>
+const cities=['Albuquerque','Anchorage','Austin','Birmingham','Boise','Brooklyn','Buffalo','Charleston','Cincinnati','Columbus','Denver','Des Moines','Detroit','El Paso','Hartford','Honolulu','Indianapolis','Jacksonville','Kansas City','Las Vegas','Louisville','Memphis','Milwaukee','Nashville','Oklahoma City','Omaha','Orlando','Portland','Richmond','Sacramento','San Antonio','Tucson'];
+const names=['Scorpions','Aurora','Outlaws','Iron','Summit','Bridges','Blizzard','Tide','Forge','Aviators','Altitude','Harvest','Motors','Vipers','Guardians','Voyagers','Racers','Current','Monarchs','Aces','Thunder','Rhythm','Stags','Sound','Twisters','Pioneers','Orbit','Timber','Rebels','Gold','Armada','Rattlers'];
+const colors=['#d86c32','#51a7a0','#af5634','#8c909b','#6589a5','#9970ad','#628db8','#47a4a4','#ce7842','#7694bb','#739cbd','#a7a65e','#a8aebc','#b48060','#6f9d81','#51a9bc','#b88a46','#49a6a0','#a58ab7','#c67a4c','#7599b3','#a886ad','#77a487','#b39a72','#d17d4e','#88a58c','#8d95c1','#6f9c82','#b87869','#cea752','#7699aa','#bc8059'];
+const first=['Darius','Mason','Trey','Caleb','Jalen','Micah','Andre','Noah','Malik','Jonah','Isaiah','Nico','Cam','Devin','Luca','Quincy','Rafael','Eli','Zion','Lamar','Owen','Kendrick','Samir','Cole','Jasper','Nolan','Khalil','Ty','Bennett','Avery','Ronan','Miles'];
+const last=['Archer','Banks','Carter','Dawson','Ellis','Foster','Griffin','Hayes','Ingram','James','Knox','Lane','Mercer','North','Owens','Price','Reed','Santos','Turner','Vaughn','Wells','Young','Bishop','Cross','Dorsey','Flynn','Gaines','Hale'];
+const slots=['QB','RB','RB','WR','WR','TE','OT','OT','OG','OG','C','EDGE','EDGE','DT','DT','LB','LB','CB','CB','S','S','K'];const rnd=n=>{let x=Math.sin(n*127.1+91.7)*43758.5453;return x-Math.floor(x)};
+slots[21]='LB';function fresh(){let teams=cities.map((c,i)=>({name:c+' '+names[i],city:c,nick:names[i],color:colors[i],roster:[],w:0,l:0}));let players=Array.from({length:896},(_,i)=>{let rating=59+Math.floor(rnd(i+13)*36);return {id:i,name:first[i%32]+' '+last[Math.floor(i/32)],pos:slots[i%22],rating,pot:Math.min(99,rating+Math.floor(rnd(i+71)*17)),age:21+Math.floor(rnd(i+37)*10),salary:+(1+(rating-59)*.18).toFixed(1),team:-1,injury:0,stats:{yards:0,td:0}}});return {teams,players,phase:'choose',me:-1,pick:0,owners:[],week:1,season:1,prep:[],draftLog:[],screen:'home',game:null};}
+const makeFresh=fresh;fresh=()=>{let x=makeFresh();x.players.forEach(p=>p.pot=Math.max(55,Math.min(99,p.rating+Math.floor(rnd(p.id+71)*23)-5)));return x};
+let S;try{S=JSON.parse(localStorage.getItem('sundayDynastyV2'))}catch(e){}if(!S)S=fresh();let timer=null,query='',position='ALL';const app=document.getElementById('app'),overlay=document.getElementById('overlay');const save=()=>localStorage.setItem('sundayDynastyV2',JSON.stringify(S));const me=()=>S.teams[S.me];const cap=t=>t.roster.reduce((a,id)=>a+S.players[id].salary,0);const avg=t=>t.roster.length?Math.round(t.roster.reduce((a,id)=>a+S.players[id].rating,0)/t.roster.length):0;const cash=n=>'$'+n.toFixed(1)+'M';
+const mark=t=>`<span class="mark" style="--team:${t.color}">${t.nick.slice(0,2).toUpperCase()}</span>`;let page=0;
+function face(p){let skin=['#ecc4a6','#c48b68','#935c42','#633d31','#ddb18b'][p.id%5],hair=['#221b1a','#473027','#6d4b33','#19191c'][p.id%4];return `<svg class="face" viewBox="0 0 60 60" aria-label="Illustrated player"><rect width="60" height="60" rx="9" fill="#263e52"/><path d="M5 60 Q9 43 30 43 Q51 43 55 60" fill="${colors[p.id%32]}"/><ellipse cx="30" cy="29" rx="16" ry="19" fill="${skin}"/><path d="M14 25 Q12 5 30 7 Q48 6 46 25 L41 19 Q27 22 18 18Z" fill="${hair}"/><circle cx="24" cy="29" r="1.5"/><circle cx="36" cy="29" r="1.5"/><path d="M25 38 Q30 41 35 38" stroke="#57392f" fill="none" stroke-width="2"/></svg>`}
+function scout(id){let p=S.players[id],h=70+Math.floor(rnd(id+8)*9),wt=(['OT','OG','C','DT'].includes(p.pos)?280:190)+Math.floor(rnd(id+19)*35);let college=['North Valley','Pine State','Harbor Tech','Prairie University','Sequoia','Desert Central'][id%6];
+  let defense=['EDGE','DT','LB','CB','S'].includes(p.pos),line=['OT','OG','C'].includes(p.pos);let career=defense?`${80+id%130} tackles, ${id%12} takeaways`:line?`${500+id%500} snaps, ${id%20} pressures allowed`:`${600+id%2400} yards, ${8+id%26} TD`;
+  overlay.innerHTML=`<div class="modal"><div class="panel"><div class="between">${face(p)}<span class="tag">Scouting report</span><button onclick="closeScout()">Close</button></div><h2>${p.name} <span class="pill">${p.pos}</span></h2><p>${college} · ${Math.floor(h/12)} ft ${h%12} in · ${wt} lb · Age ${p.age}</p>
+  <div class="grid"><div class="slab">Current <b class="stat">${p.rating}</b></div><div class="slab">Potential <b class="stat">${p.pot}</b></div><div class="slab">Salary <b>${cash(p.salary)}</b></div></div><p><b>College career:</b> ${career}</p>
+  <p><b>Combine:</b> ${(4.35+(line?0.35:0)+rnd(id+5)*0.5).toFixed(2)}s 40 · ${12+id%25} bench · ${27+id%14} in vertical · ${p.pos} drill ${60+id%40}/100</p>
+  <p><b>Strength:</b> ${['Burst','Vision','Leverage','Hands','Instincts'][id%5]} · <b>Weakness:</b> ${['Consistency','Footwork','Reads','Pad level'][id%4]}</p><p><b>Personality:</b> ${['Team-first','Film junkie','Quiet leader','Competitor'][id%4]}</p><small>Potential is a projection, not a guarantee.</small></div></div>`;p.scouted=true;save()}
+function closeScout(){overlay.innerHTML='';render()}const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const need=(t,pos)=>t.roster.filter(id=>S.players[id].pos===pos).length<slots.filter(x=>x===pos).length;const can=(t,p)=>cap(t)+p.salary+(21-t.roster.length)*3<=100.01;
+function shell(body){let nav=S.phase==='season'?`<nav class="toolbar"><button onclick="go('home')">Front office</button><button onclick="go('roster')">Roster</button><button onclick="go('standings')">Standings</button>${S.game?'<button onclick="go(\'game\')">Game center</button>':''}</nav>`:'';
+  app.innerHTML=`<div class="app"><header class="top"><div class="brand">Sunday <b>Dynasty</b><div class="tag">Football management · V2</div></div>${S.me<0?'':mark(me())+me().name}</header>${nav}<main>${body}</main><footer>Original teams and players · Saved on this device <button onclick="resetCareer()">New career</button></footer></div>`}
+function begin(i){S.me=i;S.phase='draft';S.owners=Array.from({length:704},(_,n)=>Math.floor(n/32)%2?31-n%32:n%32);save();render()}
+function take(id,auto=false){let t=S.teams[S.owners[S.pick]],p=S.players[id];if(!p||p.team>=0||!need(t,p.pos)||!can(t,p)||(!auto&&S.owners[S.pick]!==S.me))return false;t.roster.push(id);p.team=S.owners[S.pick];S.draftLog.unshift(id);if(++S.pick===704){S.phase='recap';clearInterval(timer)}if(!auto){save();render()}return true}
+function cpu(){let t=S.teams[S.owners[S.pick]],p=S.players.filter(p=>p.team<0&&need(t,p.pos)&&can(t,p)).sort((a,b)=>b.rating-a.rating)[0];return p&&take(p.id,true)}
+function sim(m){clearInterval(timer);if(m>1){while(S.phase==='draft'&&(m===3||S.owners[S.pick]!==S.me)&&cpu());save();render()}else timer=setInterval(()=>{if(S.phase!=='draft'||S.owners[S.pick]===S.me||!cpu())clearInterval(timer);save();render()},m?120:900)}
+function choose(){return `<section class="hero"><div class="eyebrow">Your franchise / your legacy</div><h1>Build a dynasty.</h1><p>Choose one of 32 original clubs. Draft 22 starters, prepare each week and chase 18–0.</p></section><div class="grid">${S.teams.map((t,i)=>`<button class="team" style="--team:${t.color}" onclick="begin(${i})">${mark(t)}<b>${t.name}</b><br><span class="muted">Select franchise →</span></button>`).join('')}</div>`}
+function swapPick(d){clearInterval(timer);let a=S.owners.indexOf(S.me,S.pick),r=Math.floor(a/32),b=a+d;if(a<0||b<S.pick||b>=704||Math.floor(b/32)!==r||r===21){alert('No adjacent trade is available.');return}let other=S.owners[b],c=S.owners.indexOf(S.me,(r+1)*32),e=S.owners.indexOf(other,(r+1)*32);[S.owners[a],S.owners[b]]=[S.owners[b],S.owners[a]];[S.owners[c],S.owners[e]]=[S.owners[e],S.owners[c]];save();render()}
+function card(p,t,on){return `<div class="player">${face(p)}<div class="details"><b>${p.name}</b><div class="muted">${p.pos} · OVR ${p.rating} · Age ${p.age} · ${cash(p.salary)} · Potential ${p.scouted?p.pot:'?'}</div></div><button onclick="scout(${p.id})">Scout</button><button class="primary" onclick="take(${p.id})" ${on&&need(t,p.pos)&&can(t,p)?'':'disabled'}>Draft</button></div>`}
+function draft(){let t=me(),on=S.owners[S.pick]===S.me,pool=S.players.filter(p=>p.team<0&&(position==='ALL'||p.pos===position)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>b.rating-a.rating);page=Math.max(0,Math.min(page,Math.ceil(pool.length/24)-1));return `
+<section class="hero"><div class="eyebrow">Draft night · Round ${1+Math.floor(S.pick/32)} of 22</div><h1>${on?'You are on the clock':S.teams[S.owners[S.pick]].nick+' is on the clock'}</h1><p>Pick ${S.pick+1}/704 · ${t.roster.length}/22 starters · Spent ${cash(cap(t))} of $100M</p></section><div class="panel"><div class="toolbar"><button onclick="sim(0)">Slow</button><button onclick="sim(1)">Fast</button><button onclick="sim(2)">Sim to My Pick</button><button class="primary" onclick="sim(3)">Sim to End</button></div><p>Needs: ${[...new Set(slots.filter(x=>need(t,x)))].join(', ')||'None'} · $3M reserved per open slot</p>
+<div class="toolbar"><button onclick="clearInterval(timer)">Pause</button><button onclick="swapPick(-1)">Trade up</button><button onclick="swapPick(1)">Trade down</button></div><p class="muted">Trade an adjacent pick for a reverse swap next round. Sim to End autodrafts all remaining picks.</p><p>Recent: ${S.draftLog.slice(0,4).map(id=>S.players[id].name+' · '+S.teams[S.players[id].team].nick).join(' / ')||'No picks yet'}</p></div>
+<div class="panel"><div class="row between"><h2>Prospect board</h2><span class="tag">${pool.length} available</span></div><p class="muted">Scout anyone before selection. Draft requires a needed position and cap room.</p><div class="toolbar"><input aria-label="Search prospects" placeholder="Search by name" value="${esc(query)}" oninput="query=this.value"><button onclick="page=0;render()">Search</button><select aria-label="Position" onchange="position=this.value;page=0;render()">
+${['ALL',...new Set(slots)].map(x=>`<option ${x===position?'selected':''}>${x}</option>`).join('')}</select></div><div class="list">${pool.slice(page*24,page*24+24).map(p=>card(p,t,on)).join('')||'<p>No prospects match.</p>'}</div><div class="toolbar"><button onclick="page--;render()">Previous</button><span class="pill">${page+1} / ${Math.max(1,Math.ceil(pool.length/24))}</span><button onclick="page++;render()">Next</button></div></div>`}
+function rows(t){return `<div class="list">${t.roster.map(id=>{let p=S.players[id];return `<div class="player">${face(p)}<div class="details"><b>${p.name}</b><div class="muted">${p.pos} · ${p.rating} OVR · ${cash(p.salary)} · ${p.stats.yards} yds / ${p.stats.td} TD ${p.injury?' · OUT '+p.injury+' games':''}</div></div><button onclick="scout(${id})">Profile</button></div>`}).join('')}</div>`}
+function recap(){let t=me(),off=t.roster.reduce((n,id)=>n+(['QB','RB','WR','TE','OT','OG','C'].includes(S.players[id].pos)?S.players[id].salary:0),0);return `<section class="hero"><div class="eyebrow">Draft complete</div><h1>Grade ${avg(t)>=82?'A':avg(t)>=77?'B':avg(t)>=72?'C':'D'}</h1><p>Projected strength ${avg(t)} OVR · ${t.roster.length} starters</p><button class="primary" onclick="startSeason()">Begin season</button></section><div class="grid"><div class="panel">Offense<br><b class="stat">${cash(off)}</b></div><div class="panel">Defense<br><b class="stat">${cash(cap(t)-off)}</b></div><div class="panel">Cap left<br><b class="stat">${cash(100-cap(t))}</b></div></div><div class="panel"><h2>Roster</h2>${rows(t)}</div>`}
+function startSeason(){S.phase='season';go('home')}function go(x){if(S.game&&x!=='game'){alert('Finish the game and advance first.');return}S.screen=x;save();render()}function opp(){return (S.me+1+((S.week-1)*7)%31)%32}function answer(c){let n=S.prep.length;if(n<5&&!S.game){S.prep.push(c===(opp()+S.week+n*5)%3);save();render()}}function kick(){if(S.prep.length!==5)return;S.game={i:0,us:0,them:0,win:S.prep.filter(Boolean).length>=3,log:[],dist:10,done:false};go('game')}
+const D=[['Offensive strategy','stacked box|soft zone|press coverage','Quick passes|Run inside|Go deep'],['Defensive strategy','power run|deep passes|quick passing','Stack box|Two-deep zone|Press'],['Player training','speed threat|power front|disguised coverage','Speed drills|Strength work|Film study'],['Opponent scouting','run heavy|seam routes|motion plays','Study runs|Track deep routes|Watch misdirection'],['Special teams','weak lanes|star returner|windy conditions','Attack returns|Directional punts|Kick practice']];
+function home(){let t=me(),n=S.prep.length,d=D[n],k=(opp()+S.week+n*5)%3;if(S.week>18)return `<section class="hero"><h1>Season complete</h1><p>${t.w}-${t.l}</p><button onclick="nextSeason()">Next season</button></section>`;let c=S.game?`<button onclick="go('game')">Game Center</button>`:n<5?`<h3>${d[0]} ${n+1}/5</h3><p>Opponent report: ${d[1].split('|')[k]}</p><p>Choose your response:</p><div class="toolbar">${d[2].split('|').map((x,i)=>`<button onclick="answer(${i})">${x}</button>`).join('')}</div>`:`<p>All five challenges complete: ${S.prep.filter(Boolean).length}/5 won.</p><button class="primary" onclick="kick()">Kick off</button>`;return `<section class="hero"><div class="eyebrow">Season ${S.season} / Week ${S.week}</div><h1>${t.city} ${t.nick}</h1><p>${t.w}-${t.l} · Next: ${S.teams[opp()].city} ${S.teams[opp()].nick}</p></section><div class="grid"><div class="panel"><h2>Game preparation</h2>${c}</div><div class="panel"><h2>Coach's notebook</h2><p>Complete all five challenges. Win three or more to earn the game.</p><p>${S.prep.map((x,i)=>D[i][0]+': '+(x?'Won':'Lost')).join('<br>')||'No challenges completed yet.'}</p><button onclick="go('roster')">Manage roster</button><button onclick="go('standings')">Standings</button></div></div>`}
+function step(){let g=S.game;if(!g||g.done)return;let j=g.i++,a=[0,0,7,0,0,3,0,7,0,0,0,0,7,0,0,0];let b=[0,0,0,0,7,0,0,0,0,3,0,0,0,7,0,0];if(j===1&&Math.random()<.5)b[j]=3;if(j===15&&Math.random()<.5)a[j]=3;let score=a[j]||b[j],own=score?(a[j]?g.win:!g.win):j%2===0;g.pos=own;let t=own?me():S.teams[opp()];let pool=t.roster.map(id=>S.players[id]);let p=pool.find(x=>x.pos===(j%2?'RB':'WR'));p=p||pool[0];let y=6+Math.floor(Math.random()*15);if(p&&p.injury)p=pool.find(x=>!x.injury)||p;if(p&&score!==3){p.stats.yards+=y;if(score===7)p.stats.td++;}g.us+=own?score:0;g.them+=own?0:score;g.down=score?1:j%4+1;g.dist=score?10:Math.max(1,10-y%10);g.log.unshift('Q'+(1+Math.floor(j/4))+' · '+t.nick+': '+(score===3?'Field goal':(p?p.name:'Runner')+' gains '+y+' yards'+(score?' — touchdown!':'')));if(g.i>=16){g.done=true;clearInterval(timer);let u=me(),v=S.teams[opp()];if(g.us>g.them){u.w++;v.l++}else{u.l++;v.w++}let rest=S.teams.filter(x=>x!==u&&x!==v);for(let k=0;k<rest.length;k+=2){let n=Math.random()<.5?0:1;rest[k+n].w++;rest[k+1-n].l++}S.players.forEach(p=>{if(p.injury)p.injury--});if(Math.random()<.2&&u.roster.length){let h=S.players[u.roster[Math.floor(Math.random()*u.roster.length)]];h.injury=2;g.log.unshift(h.name+' injured');}}save();render()}
+function runGame(ms){clearInterval(timer);if(!S.game||S.game.done)return;if(ms===0){while(!S.game.done)step()}else timer=setInterval(step,ms)}
+function advance(){if(!S.game?.done)return;(S.history??=[]).push({week:S.week,opponent:opp(),us:S.game.us,them:S.game.them});S.week++;S.prep=[];S.game=null;go('home')}
+function nextSeason(){if(S.week<=18)return;S.season++;S.week=1;S.history=[];S.teams.forEach(t=>{t.w=t.l=0});S.players.forEach(p=>{p.stats={yards:0,td:0};p.injury=0;if(p.rating<p.pot)p.rating++});go('home')}
+function gameView(){let g=S.game;if(!g)return home();let o=S.teams[opp()];return `<section class="hero"><div class="eyebrow">GAME CENTER / WEEK ${S.week}</div><div class="score">${me().nick} <strong>${g.us}</strong> - <strong>${g.them}</strong> ${o.nick}</div><p>${g.done?'FINAL':'Q'+(1+Math.floor(g.i/4))+' · '+(15-(g.i%4)*4)+':00'}${g.i&&!g.done?' · '+g.down+' & '+g.dist+' · '+(g.pos?me().nick:o.nick)+' ball':''}</p></section><div class="field">${[0,1,2,3,4].map(i=>`<b class="piece" style="top:${10+i*15}%">X</b><b class="piece o" style="top:${10+i*15}%">O</b>`).join('')}<b class="piece ball">●</b></div><div class="toolbar"><button onclick="runGame(1700)">Slow</button><button onclick="runGame(500)">Fast</button><button onclick="runGame(0)">Instant</button><button onclick="clearInterval(timer)">Pause</button>${g.done?'<button class="primary" onclick="advance()">Next week</button>':''}</div><div class="panel"><h2>Play by play</h2><p>${g.log.join('<br>')||'Choose a speed to start.'}</p></div><div class="panel"><h2>Season stats</h2>${rows(me())}</div>`}
+let selected=-1;
+function exchange(id){let p=S.players[selected],q=S.players[id],t=me();if(!p||!q)return;if(p.team!==S.me||q.team===S.me||p.pos!==q.pos)return;let b=q.team<0?null:S.teams[q.team];if(cap(t)-p.salary+q.salary>100.001)return alert('Your team would exceed the $100M cap.');if(b&&(cap(b)-q.salary+p.salary>100.001||q.rating>p.rating+5))return alert('Trade declined.');let old=q.team;t.roster[t.roster.indexOf(p.id)]=q.id;if(b)b.roster[b.roster.indexOf(q.id)]=p.id;p.team=old;q.team=S.me;selected=-1;save();render()}
+function roster(){let p=S.players[selected];let a=p?S.players.filter(q=>q.pos===p.pos&&q.team!==S.me).sort((x,y)=>x.team-y.team):[];return `<section class="hero"><div class="eyebrow">FRONT OFFICE</div><h1>Roster room</h1><p>Choose a starter, then a same-position replacement. Free agents replace your player; trades are judged on value.</p><p>Cap room: ${cash(100-cap(me()))}</p></section><div class="grid"><div class="panel"><h2>Starters</h2><div class="toolbar">${me().roster.map(id=>{let r=S.players[id];return `<button class="${id===selected?'primary':''}" onclick="selected=${id};render()">${r.pos} ${r.name} · ${r.rating} · ${cash(r.salary)}</button>`}).join('')}</div></div><div class="panel"><h2>Market</h2><p>${p?'Replacing '+p.name:'Select a starter above.'}</p><div class="toolbar">${a.map(q=>`<button onclick="exchange(${q.id})">Swap: ${q.name} · ${q.rating} · ${cash(q.salary)}<br>${S.teams[q.team]?.nick||'Free agent'}</button>`).join('')}</div></div></div>`}
+function standings(){let rank=S.teams.slice().sort((a,b)=>b.w-a.w||a.l-b.l);return `<section class="hero"><div class="eyebrow">LEAGUE / SEASON ${S.season}</div><h1>Standings</h1></section><div class="grid">${rank.map((t,i)=>`<div class="panel"><b>${i+1}. ${t.city} ${t.nick}</b><p>${t.w}-${t.l}${t===me()?' · YOUR TEAM':''}</p></div>`).join('')}</div><div class="panel"><h2>Your results</h2>${(S.history||[]).map(h=>`<p>Week ${h.week} vs ${S.teams[h.opponent].nick}: ${h.us}-${h.them}</p>`).join('')||'<p>No games yet.</p>'}</div>`}
+function render(){shell(S.phase==='choose'?choose():S.phase==='draft'?draft():S.phase==='recap'?recap():S.screen==='roster'?roster():S.screen==='standings'?standings():S.screen==='game'?gameView():home())}
 render();
+function resetCareer(){if(!confirm('Start a new career? This replaces the current save.'))return;
+clearInterval(timer);S=fresh();selected=-1;page=0;overlay.innerHTML='';save();render();window.scrollTo(0,0)}
 </script>
 </body>
 </html>
